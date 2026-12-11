@@ -33,7 +33,10 @@ struct ExternalMacDisplayModifier: ViewModifier {
         let session = content
             .onAppear { LegacyExternalDisplay.shared.begin(presentation) }
             .onDisappear { LegacyExternalDisplay.shared.end(presentation) }
-        if #available(iOS 27.0, *) { // the compiler requires this to call the iOS 27 sceneAccessory API
+        #if __IPHONE_OS_VERSION_MAX_ALLOWED >= 270000
+        // 编译器要求 iOS 27 及以上 SDK 才能调用 sceneAccessory；
+        // 用 iOS 26 SDK 构建时退回旧的外部显示通道（LegacyExternalDisplay）。
+        if #available(iOS 27.0, *) {
             session.sceneAccessory {
                 ExternalNonInteractiveAccessory {
                     ExternalMacDisplay(presentation: presentation)
@@ -42,5 +45,8 @@ struct ExternalMacDisplayModifier: ViewModifier {
         } else {
             session
         }
+        #else
+        session
+        #endif
     }
 }
