@@ -51,7 +51,15 @@ jobs:
           brew install libplist libusbmuxd libimobiledevice libzip curl
           bash tools/build_ios_restore.sh
       - name: Build engine
-        run: make ios-lib
+        env:
+          HUSK: ${{ runner.temp }}/Husk
+        run: |
+          H=$(find "$HUSK/build/ios-arm64/sysroot" -name libslirp.h | head -1)
+          echo "libslirp.h: $H"
+          test -n "$H" || { echo "libslirp headers missing"; exit 1; }
+          mkdir -p ios/deps/include/slirp
+          cp "$(dirname "$H")"/*.h ios/deps/include/slirp/
+          make ios-lib IOS_DEPS="$PWD/ios/deps"
       - name: Package IPA
         run: bash ios/scripts/package_ipa.sh
       - name: Collect
