@@ -98,9 +98,7 @@ struct SettingsView: View {
                             .pickerStyle(.menu)
                             Toggle("交换按键", isOn: $swapButtons)
                         }
-                        Text("Henge 可以模拟妙控触控板，让你用设备触屏做出 macOS 原生手势。
-
-\(inputDescription)")
+                        Text("Henge 可以模拟妙控触控板，让你用设备触屏做出 macOS 原生手势。\n\n\(inputDescription)")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     .listRowBackground(Desk.card)
