@@ -1,0 +1,66 @@
+name: iOS unsigned IPA
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/ios-build.yml"
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode
+        run: |
+          ls /Applications | grep -i xcode || true
+          sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+          xcodebuild -version
+      - name: Tools
+        run: |
+          brew install xcodegen meson ninja pkg-config cmake automake libtool autoconf
+      - name: Rust
+        run: |
+          curl -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
+          source "$HOME/.cargo/env"
+          rustup target add aarch64-apple-ios
+      - name: Husk iOS deps
+        run: |
+          git clone --depth 1 https://github.com/Leviidev/Husk.git "$RUNNER_TEMP/Husk"
+          cd "$RUNNER_TEMP/Husk"
+          git fetch --depth 1 origin afe83d45b31194c4cc9f7b3db7ec2c757db8346e
+          git checkout --detach afe83d45b31194c4cc9f7b3db7ec2c757db8346e
+          ./scripts/fetch_sources.sh
+          source "$HOME/.cargo/env"
+          ./scripts/build_ios.sh libffi glib libslirp
+          ./scripts/build_rppairing_ios.sh
+          ls build/ios-arm64/lib build/ios-arm64/sysroot/lib | head -30
+      - name: StikJIT framework
+        run: bash ci/build-stikjit.sh "$RUNNER_TEMP/StikJIT"
+      - name: Henge deps
+        env:
+          HUSK: ${{ runner.temp }}/Husk
+        run: |
+          cd ios
+          mkdir -p deps/lib
+          ditto "$RUNNER_TEMP/StikJIT/StikJIT.xcframework" deps/StikJIT.xcframework
+          cp "$HUSK/build/ios-arm64/lib/libhusk_rppairing.a" deps/lib/
+          for l in libslirp libglib-2.0 libintl libpcre2-8; do cp "$HUSK/build/ios-arm64/sysroot/lib/$l.a" deps/lib/; done
+          ls -R deps | head -30
+      - name: Restore tools
+        run: |
+          brew install libplist libusbmuxd libimobiledevice libzip curl
+          bash tools/build_ios_restore.sh
+      - name: Build engine
+        run: make ios-lib
+      - name: Package IPA
+        run: bash ios/scripts/package_ipa.sh
+      - name: Collect
+        run: |
+          mkdir -p out
+          cp "$HOME/Desktop/Henge.ipa" out/Henge-zh-unsigned.ipa
+          ls -l out
+          grep -E "error:" ios/build/DerivedData.buildlog | head -40 || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: henge-zh-ipa
+          path: out/Henge-zh-unsigned.ipa
