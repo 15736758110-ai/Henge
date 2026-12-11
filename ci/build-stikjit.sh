@@ -17,6 +17,29 @@ xcodegen generate
 xcodebuild archive -project StikJIT.xcodeproj -scheme StikJIT -configuration Release \
     -sdk iphoneos -destination 'generic/platform=iOS' -archivePath build/StikJIT \
     BUILD_LIBRARY_FOR_DISTRIBUTION=NO CODE_SIGNING_ALLOWED=NO -quiet
-xcodebuild -create-xcframework \
-    -framework build/StikJIT.xcarchive/Products/Library/Frameworks/StikJIT.framework \
-    -output StikJIT.xcframework
+# 手工组装 xcframework：只放二进制 .swiftmodule（create-xcframework 要求 library evolution，此处不适用）
+FW="$STIKJIT_ROOT/build/StikJIT.xcarchive/Products/Library/Frameworks/StikJIT.framework"
+OUT="$STIKJIT_ROOT/StikJIT.xcframework"
+rm -rf "$OUT"
+mkdir -p "$OUT/ios-arm64"
+ditto "$FW" "$OUT/ios-arm64/StikJIT.framework"
+cat > "$OUT/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>AvailableLibraries</key>
+  <array>
+    <dict>
+      <key>LibraryIdentifier</key><string>ios-arm64</string>
+      <key>LibraryPath</key><string>StikJIT.framework</string>
+      <key>SupportedArchitectures</key><array><string>arm64</string></array>
+      <key>SupportedPlatform</key><string>ios</string>
+    </dict>
+  </array>
+  <key>CFBundlePackageType</key><string>XFWK</string>
+  <key>XCFrameworkFormatVersion</key><string>1.0</string>
+</dict>
+</plist>
+PLIST
+echo "StikJIT.xcframework assembled:"; find "$OUT" -maxdepth 3 | head -20
