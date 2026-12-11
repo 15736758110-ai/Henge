@@ -43,6 +43,8 @@ jobs:
           cd ios
           mkdir -p deps/lib
           ditto "$RUNNER_TEMP/StikJIT/StikJIT.xcframework" deps/StikJIT.xcframework
+          # 丢掉与二进制模块版本不一致的 .swiftinterface，只留 .swiftmodule，避免接口解析报错
+          find deps/StikJIT.xcframework -name "*.swiftinterface" -delete
           cp "$HUSK/build/ios-arm64/lib/libhusk_rppairing.a" deps/lib/
           for l in libslirp libglib-2.0 libintl libpcre2-8; do cp "$HUSK/build/ios-arm64/sysroot/lib/$l.a" deps/lib/; done
           ls -R deps | head -30
