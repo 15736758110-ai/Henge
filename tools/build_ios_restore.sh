@@ -27,7 +27,7 @@ SDK="$(xcrun --sdk $SDKNAME --show-sdk-path)"
 CC+=(-isysroot "$SDK")
 mkdir -p "$OUT"
 COMMON=(-O2 -w -DHAVE_CONFIG_H -I"$TP/restore_config" -I"$TP" -I"$TP/libusb-1.0" -I"$TP/curl_include"
-        -I"$TP/libplist/include" -I"$TP/libimobiledevice-glue/include" -I"$TP/libusbmuxd/include"
+        -I"$TP/libplist/include" -I"$TP/libplist/src" -I"$TP/libimobiledevice-glue/include" -I"$TP/libusbmuxd/include"
         -I"$TP/libimobiledevice/include" -I"$TP/libimobiledevice" -I"$TP/libtatsu/include" -I"$TP/libirecovery/include"
         -I"$TP/libzip/lib" -I"$DEPS/libzip" -I"$TP/mbedtls/include")
 OBJS=()
