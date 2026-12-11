@@ -13,9 +13,10 @@ git -C "$STIKJIT_ROOT" apply "$HENGE_ROOT/ci/stikjit-high-address.patch"
 
 cd "$STIKJIT_ROOT"
 xcodegen generate
+# 不做 library-evolution 构建：只产出二进制 .swiftmodule，避免 .swiftinterface 与本机 Swift 版本不一致导致解析报错
 xcodebuild archive -project StikJIT.xcodeproj -scheme StikJIT -configuration Release \
     -sdk iphoneos -destination 'generic/platform=iOS' -archivePath build/StikJIT \
-    BUILD_LIBRARY_FOR_DISTRIBUTION=YES CODE_SIGNING_ALLOWED=NO -quiet
+    BUILD_LIBRARY_FOR_DISTRIBUTION=NO CODE_SIGNING_ALLOWED=NO -quiet
 xcodebuild -create-xcframework \
     -framework build/StikJIT.xcarchive/Products/Library/Frameworks/StikJIT.framework \
     -output StikJIT.xcframework
