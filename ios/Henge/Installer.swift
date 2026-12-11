@@ -19,19 +19,19 @@ struct MacOSRelease: Identifiable, Hashable {
            but its GPU driver (protocol 0x1f) never starts WindowServer's GPU work under Henge yet: not offered until it does. */
         MacOSRelease(id: "22G120", name: "macOS Ventura 13.6",
                      url: URL(string: "https://updates.cdn-apple.com/2023FallFCS/fullrestores/042-55833/C0830847-A2F8-458F-B680-967991820931/UniversalMac_13.6_22G120_Restore.ipsw")!,
-                     bytes: 12_297 << 20, note: "The smallest download (and about 35 GB in all), for devices short on storage.", macBytes: 23 << 30),
+                     bytes: 12_297 << 20, note: "体积最小的下载（总计约 35 GB），适合存储紧张的设备。", macBytes: 23 << 30),
         MacOSRelease(id: "23G93", name: "macOS Sonoma 14.6.1",
                      url: URL(string: "https://updates.cdn-apple.com/2024SummerFCS/fullrestores/062-52859/932E0A8F-6644-4759-82DA-F8FA8DEA806A/UniversalMac_14.6.1_23G93_Restore.ipsw")!,
-                     bytes: 14_106 << 20, note: "A smaller download than Sequoia (and about 40 GB in all).", macBytes: 26 << 30),
+                     bytes: 14_106 << 20, note: "比 Sequoia 下载更小（总计约 40 GB）。", macBytes: 26 << 30),
         MacOSRelease(id: "24G90", name: "macOS Sequoia 15.6.1",
                      url: URL(string: "https://updates.cdn-apple.com/2025SummerFCS/fullrestores/093-10809/CFD6DD38-DAF0-40DA-854F-31AAD1294C6F/UniversalMac_15.6.1_24G90_Restore.ipsw")!,
-                     bytes: 16_035 << 20, note: "Recommended: the version Henge is tested with."),
+                     bytes: 16_035 << 20, note: "推荐：Henge 实测使用的版本。"),
         MacOSRelease(id: "25G83", name: "macOS Tahoe 26.6.2",
                      url: URL(string: "https://updates.cdn-apple.com/2026SummerFCS/fullrestores/140-75212/A2A24B94-1FC1-45A3-93F7-C51B02AF1F4D/UniversalMac_26.6.2_25G83_Restore.ipsw")!,
-                     bytes: 18_856 << 20, note: "Installs and runs on iPhone. Its first setup is slow: creating the account can take 10 minutes."),
+                     bytes: 18_856 << 20, note: "可以在 iPhone 上安装并运行。首次设置较慢：创建账户可能要 10 分钟。"),
         MacOSRelease(id: "26B123", name: "macOS 27.2",
                      url: URL(string: "https://updates.cdn-apple.com/2026FallFCS/c9671975-52db-4fb5-9af2-00217169ba8d/UniversalMac_27.2_26B123_Restore.ipsw")!,
-                     bytes: 24_409 << 20, note: "The newest. Installs and runs on iPhone, but it's the slowest here, and Safari's pages may stay blank."),
+                     bytes: 24_409 << 20, note: "最新版本。可以在 iPhone 上安装并运行，但在这里最慢，Safari 页面可能一直白屏。"),
     ]
 
     /// Selected in the Install tab when nothing is downloaded yet: the one Henge is tested with most.
@@ -73,7 +73,7 @@ final class Installer: NSObject, ObservableObject {
         }
     }
 
-    nonisolated static var imageDirectory: URL { Machines.root.appendingPathComponent("Restore images", isDirectory: true) }
+    nonisolated static var imageDirectory: URL { Machines.root.appendingPathComponent("恢复映像", isDirectory: true) }
     nonisolated static func imagePath(_ r: MacOSRelease) -> URL { imageDirectory.appendingPathComponent("\(r.id).ipsw") }
 
     /// The size of the image on this iPhone, if a whole one is there (the listed sizes are rounded).
@@ -187,7 +187,7 @@ final class Installer: NSObject, ObservableObject {
                 try await Task.sleep(nanoseconds: 3_000_000_000)
             }
         }
-        throw message("The download kept failing.")
+        throw message("下载一直失败。")
     }
 
 
@@ -203,11 +203,11 @@ final class Installer: NSObject, ObservableObject {
         Machines.excludeFromBackup(Machines.root)
         try? fm.removeItem(at: mac.rom)
         try fm.copyItem(at: rom, to: mac.rom)
-        guard fm.createFile(atPath: mac.disk.path, contents: nil) else { throw message("Cannot create the disk.") }
+        guard fm.createFile(atPath: mac.disk.path, contents: nil) else { throw message("无法创建磁盘。") }
         let h = try FileHandle(forWritingTo: mac.disk)
         try h.truncate(atOffset: UInt64(64) << 30) // sparse: blocks are only used as macOS writes them
         try h.close()
-        guard henge_make_aux(mac.aux.path) == 0 else { throw message("Cannot create the auxiliary storage.") }
+        guard henge_make_aux(mac.aux.path) == 0 else { throw message("无法创建辅助存储。") }
         let info: [String: Any] = ["name": name, "ecid": ecid, "seed": 0, "ramMB": ramMB]
         try JSONSerialization.data(withJSONObject: info).write(to: mac.directory.appendingPathComponent("machine.json"))
         mac.diskBytes = 64 << 30
@@ -218,14 +218,14 @@ final class Installer: NSObject, ObservableObject {
     // MARK: The restore
 
     private func install(_ mac: VirtualMac, ipsw: URL, cpus: Int) async throws {
-        guard JITBootstrap.ready else { throw message("Turn on JIT first: the installer runs the Mac's own restore system, which needs it.") }
+        guard JITBootstrap.ready else { throw message("请先开启 JIT：安装器要运行 Mac 自带的恢复系统，必须依赖它。") }
         // The restore needs 2 GB, whatever the Mac is set to use afterwards, and gets at most 4 GB: the restore system
         // caches the ~15 GB it writes, so it fills all the memory it is given, and 10 GB of a 12 GB iPhone's RAM in use
         // (it is outside Henge's footprint, so iOS does not stop it) stalls the whole phone two thirds of the way through.
         var restoring = mac
         restoring.ramMB = min(max(mac.ramMB, 2048), 4096)
         let ram = GuestMemory.prepare(restoring)
-        guard ram >= 2048 else { throw message("Installing needs a few more GB of free storage for the Mac's memory.") }
+        guard ram >= 2048 else { throw message("安装还需要几 GB 可用空间，用来放 Mac 的内存。") }
         setenv("HV_WRITE_CACHE", "0", 1) // the ~15 GB the restore writes goes straight to storage (host/disk.c); this process runs no other Mac
         let work = mac.directory.appendingPathComponent("restore", isDirectory: true)
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
@@ -238,7 +238,7 @@ final class Installer: NSObject, ObservableObject {
             step = Int(henge_install_step())
             stepProgress = henge_install_progress()
             if step == 100 { break }
-            if step == 101 { throw message("The restore failed. The log (Settings, or Documents/henge.log) says why.") }
+            if step == 101 { throw message("恢复失败。具体原因见日志（「设置」，或 Documents/henge.log）。") }
             if henge_vm_state() == 2 && step < 100 {
                 // The restore ends with the machine restarting, and idevicerestore finishes a
                 // little after; a stop with no result after that is a failure.
@@ -258,12 +258,12 @@ final class Installer: NSObject, ObservableObject {
 
     static func stepName(_ step: Int) -> String {
         switch step {
-        case 0: return "Finding the Mac"
-        case 1: return "Starting the installer"
-        case 2: return "Writing macOS"
-        case 3: return "Checking macOS"
-        case 4: return "Installing firmware"
-        case 6, 7: return "Installing system files"
+        case 0: return "正在查找 Mac"
+        case 1: return "正在启动安装器"
+        case 2: return "正在写入 macOS"
+        case 3: return "正在校验 macOS"
+        case 4: return "正在安装固件"
+        case 6, 7: return "正在安装系统文件"
         default: return "Installing"
         }
     }

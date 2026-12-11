@@ -40,20 +40,20 @@ struct MacApp: Identifiable, Hashable {
     var verdict: (title: String, detail: String) {
         switch UInt32(kind) {
         case HENGE_TL_PROGRAM.rawValue:
-            return ("Runs without macOS (experimental)",
-                    "A program without windows: Henge loads it into itself and runs it, with no Mac started.")
+            return ("无需 macOS 即可运行（实验性）",
+                    "无窗口的程序：Henge 把它加载进自己进程运行，不启动 Mac。")
         case HENGE_TL_SWIFTUI.rawValue:
-            return ("Not yet: a SwiftUI app",
-                    "iOS has the SwiftUI it calls, but starting it as an app inside Henge isn't done yet. It runs in a Mac.")
+            return ("暂不支持：SwiftUI 应用",
+                    "它调用的 SwiftUI 在 iOS 上有，但把它当作应用在 Henge 里启动还没做完。请放进 Mac 里运行。")
         case HENGE_TL_CATALYST.rawValue:
-            return ("Not yet: a Mac Catalyst app",
-                    "It's built from an iPad app's code, so most of what it calls exists on iOS, but starting it inside Henge isn't done yet. It runs in a Mac.")
+            return ("暂不支持：Mac Catalyst 应用",
+                    "它由 iPad 应用的代码构建，用到的东西大多在 iOS 上都有，但在 Henge 里启动它还没做完。请放进 Mac 里运行。")
         case HENGE_TL_APPKIT.rawValue:
-            return ("Experimental: an AppKit app",
+            return ("实验性：AppKit 应用",
                     "It draws its windows with AppKit, which iOS doesn't have; Henge stands in its own. Made for browsers built on Chromium (Chromium, apps built with Electron or CEF); others may stop early.")
         default:
-            return ("Intel only",
-                    "It has no Apple silicon code. A Mac with Rosetta runs it; Henge can't yet.")
+            return ("仅 Intel",
+                    "它没有 Apple 芯片的代码。带 Rosetta 的 Mac 能跑，Henge 暂时不行。")
         }
     }
 
@@ -75,7 +75,7 @@ final class MacAppsStore: ObservableObject {
 
     static var folder: URL {
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        return docs.appendingPathComponent("Mac Apps", isDirectory: true)
+        return docs.appendingPathComponent("Mac 应用", isDirectory: true)
     }
 
     func reload() {
@@ -125,7 +125,7 @@ final class MacAppsStore: ObservableObject {
 
     func addSamples() {
         guard let samples = Bundle.main.url(forResource: "tl-samples", withExtension: "dmg") else {
-            problem = "This build has no sample programs."
+            problem = "这个版本没有示例程序。"
             return
         }
         bring(in: samples)
@@ -153,7 +153,7 @@ struct MacAppsView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 0) {
-                    Text("Mac apps and programs run here through Henge's own translation layer, with no Mac started. Programs without windows run today; apps with windows are next. Experimental.")
+                    Text("Mac 应用和程序在这里通过 Henge 自带的翻译层运行，无需启动 Mac。目前可跑无窗口程序，带窗口的应用还在做。实验性功能。")
                         .font(.system(size: 14)).foregroundStyle(Desk.dim)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 4).padding(.bottom, 12)
@@ -162,8 +162,8 @@ struct MacAppsView: View {
                     if store.apps.isEmpty && store.busy == nil {
                         VStack(spacing: 10) {
                             Image(systemName: "shippingbox").font(.system(size: 34)).foregroundStyle(Desk.faint)
-                            Text("Nothing here yet").font(.system(size: 17, weight: .semibold))
-                            Text("Bring in a .dmg or an .app from Files, or try Henge's sample programs.")
+                            Text("这里还是空的").font(.system(size: 17, weight: .semibold))
+                            Text("从「文件」导入 .dmg 或 .app，或试试 Henge 的示例程序。")
                                 .font(.system(size: 14)).foregroundStyle(Desk.dim).multilineTextAlignment(.center)
                         }
                         .padding(28).frame(maxWidth: .infinity).deskCard()
@@ -171,18 +171,18 @@ struct MacAppsView: View {
                     ForEach(store.apps) { app in
                         NavigationLink(value: app) { MacAppRow(app: app) }.buttonStyle(.plain).padding(.bottom, 10)
                     }
-                    Button("Add the Sample Programs") { store.addSamples() }
+                    Button("添加示例程序") { store.addSamples() }
                         .buttonStyle(DeskButtonStyle()).padding(.top, 8)
                 }
                 .padding(.horizontal, 16).padding(.vertical, 12).deskColumn()
             }
             .background(Desk.page)
-            .navigationTitle("Mac Apps")
+            .navigationTitle("Mac 应用")
             .navigationDestination(for: MacApp.self) { MacAppRunView(app: $0) }
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button("完成") { dismiss() } }
                 ToolbarItem(placement: .primaryAction) {
-                    Button { picking = true } label: { Image(systemName: "plus") }.accessibilityLabel("Bring in a Mac app")
+                    Button { picking = true } label: { Image(systemName: "plus") }.accessibilityLabel("导入 Mac 应用")
                 }
             }
             .fileImporter(isPresented: $picking, allowedContentTypes: [.diskImage, .applicationBundle, .folder, .unixExecutable, .data]) { result in
@@ -231,16 +231,16 @@ struct MacAppRunView: View {
 
                 DeskHeading("About")
                 VStack(alignment: .leading, spacing: 6) {
-                    if !app.identifier.isEmpty { LabeledContent("Identifier", value: app.identifier) }
-                    LabeledContent("Code", value: [app.arm64 ? "Apple silicon" : nil, app.intel ? "Intel" : nil].compactMap { $0 }.joined(separator: " and "))
-                    if !app.minMacOS.isEmpty { LabeledContent("Needs macOS", value: app.minMacOS + " or later") }
+                    if !app.identifier.isEmpty { LabeledContent("标识符", value: app.identifier) }
+                    LabeledContent("代码", value: [app.arm64 ? "Apple silicon" : nil, app.intel ? "Intel" : nil].compactMap { $0 }.joined(separator: " and "))
+                    if !app.minMacOS.isEmpty { LabeledContent("需要 macOS", value: app.minMacOS + " or later") }
                 }
                 .font(.system(size: 15)).padding(17).deskCard()
 
                 if app.canRun {
                     Button(running ? "Running…" : "Run") { run() }
                         .buttonStyle(DeskButtonStyle()).disabled(running || (result == nil && henge_tl_ran_program() != 0)).padding(.top, 16)
-                    Text("Programs run inside Henge, one per launch. After one has run, quit Henge and open it again to run another or to start a Mac.")
+                    Text("程序直接跑在 Henge 里，每次启动只能跑一个。跑完一个后，退出 Henge 再打开，才能跑下一个或启动 Mac。")
                         .font(.system(size: 13)).foregroundStyle(Desk.dim).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
                     if result != nil || !output.isEmpty {
                         DeskHeading("Output")
@@ -254,20 +254,20 @@ struct MacAppRunView: View {
                     }
                 }
                 if app.canOpenWindowed {
-                    Button("Open (experimental)") { showScreen = true }
+                    Button("打开（实验性）") { showScreen = true }
                         .buttonStyle(DeskButtonStyle()).disabled(henge_tl_ran_program() != 0).padding(.top, 16)
-                    Text("It runs inside Henge, one app per launch, without a Mac. Tap to click, scroll with one finger, drag with two, hold for a right click; the keyboard button brings up the keyboard. Quit Henge (swipe it away) to stop it.")
+                    Text("它直接跑在 Henge 里，不启动 Mac，每次只能运行一个应用。轻点＝单击，单指滑动＝滚动，双指拖动＝拖拽，按住＝右键；键盘按钮可调出键盘。要停止就从后台划掉 Henge。")
                         .font(.system(size: 13)).foregroundStyle(Desk.dim).frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8)
                 }
-                Button("Delete", role: .destructive) { confirmDelete = true }.padding(.top, 24)
+                Button("删除", role: .destructive) { confirmDelete = true }.padding(.top, 24)
             }
             .padding(.horizontal, 16).padding(.vertical, 12).deskColumn()
         }
         .background(Desk.page)
         .navigationTitle(app.name)
         .fullScreenCover(isPresented: $showScreen) { MacAppScreen(app: app) }
-        .confirmationDialog("Delete \(app.name)?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Delete", role: .destructive) { store.delete(app); dismiss() }
+        .confirmationDialog("删除「\(app.name)」？", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("删除", role: .destructive) { store.delete(app); dismiss() }
         }
     }
 

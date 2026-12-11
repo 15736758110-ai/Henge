@@ -32,7 +32,7 @@ final class RangedDownload: NSObject, URLSessionDataDelegate {
     func run() async throws {
         if !FileManager.default.fileExists(atPath: part.path) {
             guard FileManager.default.createFile(atPath: part.path, contents: nil) else {
-                throw NSError(domain: "Henge", code: 4, userInfo: [NSLocalizedDescriptionKey: "Henge couldn't create the download file."])
+                throw NSError(domain: "Henge", code: 4, userInfo: [NSLocalizedDescriptionKey: "Henge 无法创建下载文件。"])
             }
         }
         have = Self.size(of: part)
@@ -85,7 +85,7 @@ final class RangedDownload: NSObject, URLSessionDataDelegate {
                 let start = Int64(range.split(separator: " ").last?.split(separator: "-").first ?? "") ?? -1
                 total = Int64(range.split(separator: "/").last ?? "") ?? 0
                 guard start == have else {
-                    throw NSError(domain: "Henge", code: 5, userInfo: [NSLocalizedDescriptionKey: "Apple's server sent the wrong part of the file."])
+                    throw NSError(domain: "Henge", code: 5, userInfo: [NSLocalizedDescriptionKey: "苹果服务器返回了文件错误的分段。"])
                 }
             case 200: // the whole file: start again
                 total = response.expectedContentLength

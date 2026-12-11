@@ -30,7 +30,7 @@ import Foundation
 /// identifier and the helper's alike, so that lookup survives them. An
 /// ExtensionKit extension point, which the helper used before, is named in
 /// files they do not rewrite, and iOS registered none for a renamed Henge
-/// ("Failed to add observer").
+/// ("添加监听失败").
 ///
 /// One extension request per HengeJITRequest. For `enable` the request lasts
 /// until Henge detaches. Log category "jit-helper".
@@ -43,13 +43,13 @@ enum HengeBuiltInJIT {
 
     static var unavailableReason: String? {
 #if targetEnvironment(simulator)
-        return "Built-in JIT is available only on a physical device."
+        return "内置 JIT 只能在真实设备上使用。"
 #else
         guard #available(iOS 26.0, *) else {
-            return "Built-in JIT needs iOS 26 or later. Use StikDebug instead."
+            return "内置 JIT 需要 iOS 26 或更高版本。请改用 StikDebug。"
         }
         if getenv("LC_HOME_PATH") != nil {
-            return "Built-in JIT is unavailable inside LiveContainer. Use StikDebug instead."
+            return "在 LiveContainer 里无法使用内置 JIT。请改用 StikDebug。"
         }
         return nil
 #endif
@@ -71,7 +71,7 @@ enum HengeBuiltInJIT {
             completion(.failure(HelperRequest.error(code, message)))
         }
         guard unavailableReason == nil else {
-            fail(1, unavailableReason ?? "Built-in JIT is unavailable.")
+            fail(1, unavailableReason ?? "内置 JIT 不可用。")
             return
         }
         guard let identifier = helperIdentifier else {
@@ -91,11 +91,11 @@ enum HengeBuiltInJIT {
         do { found = try factory.extension(withIdentifier: identifier) }
         catch {
             fail(2, "Henge's JIT helper (\(identifier)) could not be found: \(error.localizedDescription) "
-                  + "Reinstall Henge.")
+                  + "请重新安装 Henge。")
             return
         }
         guard let data = try? JSONEncoder().encode(request) else {
-            fail(4, "The request for Henge's JIT helper could not be encoded.")
+            fail(4, "发给 Henge JIT 辅助程序的请求无法编码。")
             return
         }
         let helper = HelperRequest(extension: found, operation: request.operation.rawValue,
@@ -140,7 +140,7 @@ private final class HelperRequest {
         }
         shim.setRequestInterruptionBlock { [weak self] _ in
             DispatchQueue.main.async { MainActor.assumeIsolated {
-                self?.end(.failure(Self.error(6, "Henge's JIT helper stopped unexpectedly. Try again.")))
+                self?.end(.failure(Self.error(6, "Henge 的 JIT 辅助程序意外停止了，请重试。")))
             } }
         }
         let item = NSExtensionItem()
@@ -163,7 +163,7 @@ private final class HelperRequest {
     private func returned(_ payload: Data?) {
         guard let payload,
               let response = try? JSONDecoder().decode(HengeJITRequest.Response.self, from: payload) else {
-            end(.failure(Self.error(8, "Henge's JIT helper finished without an answer.")))
+            end(.failure(Self.error(8, "Henge 的 JIT 辅助程序结束了，但没有返回结果。")))
             return
         }
         HengeLog.log("jit-helper", "\(operation): finished success=\(response.success ? 1 : 0)")

@@ -14,8 +14,8 @@ struct MacSettingsView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                DeskHeading("Name")
-                TextField("Name", text: $mac.name)
+                DeskHeading("名称")
+                TextField("名称", text: $mac.name)
                     .font(.system(size: 16))
                     .submitLabel(.done)
                     .padding(.horizontal, 17)
@@ -23,15 +23,15 @@ struct MacSettingsView: View {
                     .deskCard()
                     .onSubmit(save)
 
-                DeskHeading("Memory")
+                DeskHeading("内存")
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .firstTextBaseline) {
                         Text("\(mac.ramMB / 1024) GB").font(.system(size: 26, weight: .bold))
                         Spacer()
-                        Text(Entitlements.increasedMemory ? "Outside the app's limit once JIT is on" : "Used from free storage if needed")
+                        Text(Entitlements.increasedMemory ? "开启 JIT 后不受 App 内存上限限制" : "必要时从可用存储中借用")
                             .font(.system(size: 13)).foregroundStyle(Desk.dim).multilineTextAlignment(.trailing)
                     }
-                    Stepper("Memory", value: Binding(get: { mac.ramMB / 1024 }, set: { mac.ramMB = $0 * 1024; save() }), in: Device.memoryChoices)
+                    Stepper("内存", value: Binding(get: { mac.ramMB / 1024 }, set: { mac.ramMB = $0 * 1024; save() }), in: Device.memoryChoices)
                         .font(.system(size: 16))
                     if let note = Device.memoryNote(mac.ramMB / 1024) {
                         Text(note).font(.system(size: 13)).foregroundStyle(Desk.dim)
@@ -43,7 +43,7 @@ struct MacSettingsView: View {
                 DeskHeading("Processors")
                 Stepper(value: $cpus, in: 1...6) {
                     HStack {
-                        Text("CPUs").font(.system(size: 16))
+                        Text("CPU 核数").font(.system(size: 16))
                         Spacer()
                         Text("\(cpus)").font(.system(size: 16, weight: .semibold))
                     }
@@ -52,22 +52,22 @@ struct MacSettingsView: View {
                 .padding(.vertical, 10)
                 .deskCard()
 
-                DeskHeading("About This Mac")
+                DeskHeading("关于本机")
                 VStack(alignment: .leading, spacing: 12) {
                     Toggle(isOn: Binding(get: { mac.reportHostIdentity ?? false }, set: {
                         mac.reportHostIdentity = $0
                         if !$0 { mac.reportHostModelID = false }
                         save()
                     })) {
-                        Text("Report this \(Device.name)").font(.system(size: 16))
+                        Text("上报为这台\(Device.name)").font(.system(size: 16))
                     }
-                    Text("The Mac says it is \(Device.marketingName)\(Device.chipName.map { " with the \($0) chip" } ?? ""). Changes apply the next time this Mac starts.")
+                    Text("这台 Mac 对外显示为 \(Device.marketingName)\(Device.chipName.map { "（\($0) 芯片）" } ?? "")。改动在下次启动这台 Mac 时生效。")
                         .font(.system(size: 13)).foregroundStyle(Desk.dim)
                     if mac.reportHostIdentity == true {
                         Toggle(isOn: Binding(get: { mac.reportHostModelID ?? false }, set: { mac.reportHostModelID = $0; save() })) {
-                            Text("Also report a model identifier").font(.system(size: 16))
+                            Text("同时上报机型标识符").font(.system(size: 16))
                         }
-                        Text("Reports \(Device.snappedModelIdentifier(forOS: mac.osName)) so this Mac shows a matching icon; the name stays \(Device.marketingName). Snaps to the newest \(Device.name) this macOS recognises. Experimental: macOS keys some hardware decisions off the model.")
+                        Text("上报为 \(Device.snappedModelIdentifier(forOS: mac.osName))，这样这台 Mac 会显示匹配的图标；名称仍保持 \(Device.marketingName)。会向上对齐到该 macOS 能识别的最新\(Device.name)。实验性：macOS 的某些硬件判断依赖机型。")
                             .font(.system(size: 13)).foregroundStyle(Desk.dim)
                     }
                 }
@@ -75,9 +75,9 @@ struct MacSettingsView: View {
                 .deskCard()
 
                 if Device.fittingScreen.height != 1080 {
-                    DeskHeading("Screen")
+                    DeskHeading("屏幕")
                     VStack(alignment: .leading, spacing: 12) {
-                        Picker("Screen", selection: Binding(get: {
+                        Picker("屏幕", selection: Binding(get: {
                             if mac.isRetina { return "retina" }
                             if mac.screen.width == Device.performanceScreen.width,
                                mac.screen.height == Device.performanceScreen.height { return "performance" }
@@ -95,9 +95,9 @@ struct MacSettingsView: View {
                         })) {
                             if Device.isPad {
                                 Text("Retina").tag("retina")
-                                Text("Performance").tag("performance")
+                                Text("性能").tag("performance")
                             }
-                            Text("Fit this \(Device.name)").tag("fit")
+                            Text("适配这台\(Device.name)").tag("fit")
                             Text("16:9").tag("wide")
                         }
                         .pickerStyle(.segmented)
@@ -111,9 +111,9 @@ struct MacSettingsView: View {
                 DeskHeading("Storage")
                 VStack(spacing: 11) {
                     HStack {
-                        Text("\(ByteText.string(UInt64(max(mac.bytesUsed, 0)))) used").font(.system(size: 16))
+                        Text("已用 \(ByteText.string(UInt64(max(mac.bytesUsed, 0))))").font(.system(size: 16))
                         Spacer()
-                        Text("of \(ByteText.string(UInt64(max(mac.diskBytes, 0))))").font(.system(size: 16)).foregroundStyle(Desk.dim)
+                        Text("共 \(ByteText.string(UInt64(max(mac.diskBytes, 0))))").font(.system(size: 16)).foregroundStyle(Desk.dim)
                     }
                     DeskBar(fraction: Double(mac.bytesUsed) / Double(max(mac.diskBytes, 1)))
                 }
@@ -137,13 +137,13 @@ struct MacSettingsView: View {
             case .failure(let error): machines.lastError = error.localizedDescription
             }
         }
-        .confirmationDialog("Delete \(mac.name)?", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("Delete", role: .destructive) {
+        .confirmationDialog("删除「\(mac.name)」？", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("删除", role: .destructive) {
                 machines.delete(mac.id)
                 dismiss()
             }
         } message: {
-            Text("Its disk is removed from this \(Device.name).")
+            Text("它的磁盘会从这台\(Device.name)上移除。")
         }
     }
 
@@ -151,7 +151,7 @@ struct MacSettingsView: View {
         VStack(spacing: 0) {
             if let name = machines.exporting {
                 VStack(alignment: .leading, spacing: 9) {
-                    Text("Exporting \(name)… keep Henge open").font(.system(size: 15))
+                    Text("正在导出 \(name)……请保持 Henge 打开").font(.system(size: 15))
                     DeskBar(fraction: machines.exported)
                 }
                 .padding(17)
@@ -161,16 +161,16 @@ struct MacSettingsView: View {
             if let folder = machines.lastExport {
                 divider
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Saved in Files, under Henge, Exports, \(folder.lastPathComponent). Deleting Henge deletes it too, so move it somewhere else first.")
+                    Text("已保存在「文件」中的 Henge › Exports › \(folder.lastPathComponent)。删除 Henge 会一并删掉它，请先移到别处。")
                         .font(.system(size: 13)).foregroundStyle(Desk.dim)
-                    Button("Move Out of Henge…") { movingExport = true }
+                    Button("移出 Henge…") { movingExport = true }
                         .font(.system(size: 15, weight: .semibold)).foregroundStyle(Desk.accentLight)
                 }
                 .padding(17)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             divider
-            row("Delete this Mac", symbol: nil, tint: Desk.bad) { confirmDelete = true }
+            row("删除这台 Mac", symbol: nil, tint: Desk.bad) { confirmDelete = true }
         }
         .deskCard()
     }
